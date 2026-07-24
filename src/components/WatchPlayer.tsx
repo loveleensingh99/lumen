@@ -28,6 +28,8 @@ interface WatchPlayerProps {
   immersive?: boolean;
   /** Increment after a tap to re-show the rotate button for 5 seconds. */
   revealControlsToken?: number;
+  /** Override rotate control visibility. Defaults to immersive || fullscreen. */
+  showRotateControl?: boolean;
   onProgress?: (currentTime: number, duration: number) => void;
 }
 
@@ -47,6 +49,7 @@ export const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(funct
     fallbackDuration = 0,
     immersive = false,
     revealControlsToken = 0,
+    showRotateControl: showRotateControlProp,
     onProgress,
   },
   ref,
@@ -154,7 +157,7 @@ export const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(funct
     };
   }, [autoplay, containerId, videoId]);
 
-  const showRotateControl = immersive || isFullscreen;
+  const showRotateControl = showRotateControlProp ?? (immersive || isFullscreen);
 
   return (
     <div ref={wrapperRef} className={cn("relative h-full w-full bg-black", className)}>

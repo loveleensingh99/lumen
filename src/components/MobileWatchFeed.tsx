@@ -7,6 +7,7 @@ import { ChannelAvatar } from "@/components/ChannelAvatar";
 import { VideoThumbnail } from "@/components/VideoThumbnail";
 import { useFeedContext } from "@/components/FeedProvider";
 import { WatchLoadMoreSkeleton } from "@/components/Skeleton";
+import { VideoRotateControl } from "@/components/VideoRotateControl";
 import { WatchPlayer } from "@/components/WatchPlayer";
 import { Button } from "@/components/ui/button";
 import { useDeviceOrientation } from "@/hooks/useDeviceOrientation";
@@ -34,6 +35,7 @@ export function MobileWatchFeed({
   const { getChannelAvatar } = useFeedContext();
   const { isLandscape } = useDeviceOrientation();
   const containerRef = useRef<HTMLDivElement>(null);
+  const playerAreaRef = useRef<HTMLDivElement>(null);
   const [activeVideoId, setActiveVideoId] = useState(initialVideoId);
   const loadMoreLockRef = useRef(false);
   const activeVideoIdRef = useRef(activeVideoId);
@@ -143,6 +145,7 @@ export function MobileWatchFeed({
 
   useEffect(() => {
     setPlayerInteractive(false);
+    setRevealControlsToken((token) => token + 1);
     if (playerInteractiveTimeoutRef.current) {
       clearTimeout(playerInteractiveTimeoutRef.current);
       playerInteractiveTimeoutRef.current = null;
@@ -190,7 +193,10 @@ export function MobileWatchFeed({
                 isLandscape && "relative",
               )}
             >
-              <div className={cn("relative min-h-0 flex-1", isLandscape && "h-dvh")}>
+              <div
+                ref={isActive ? playerAreaRef : undefined}
+                className={cn("relative min-h-0 flex-1", isLandscape && "h-dvh")}
+              >
                 {isActive ? (
                   <>
                     <WatchPlayer
@@ -198,6 +204,7 @@ export function MobileWatchFeed({
                       title={video.title}
                       autoplay
                       immersive
+                      showRotateControl={false}
                       revealControlsToken={revealControlsToken}
                       fallbackDuration={video.durationSeconds ?? 0}
                       className="h-full"
@@ -210,6 +217,13 @@ export function MobileWatchFeed({
                       aria-hidden
                       onTouchStart={swipe.onTouchStart}
                       onTouchEnd={swipe.onTouchEnd}
+                    />
+                    {/* Above swipe overlay so it stays visible and tappable on mobile. */}
+                    <VideoRotateControl
+                      containerRef={playerAreaRef}
+                      enabled
+                      revealToken={revealControlsToken}
+                      className="z-20 bottom-20"
                     />
                   </>
                 ) : (
