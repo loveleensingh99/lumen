@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useEffect, useCallback } from "react";
+import { useMemo, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Header } from "@/components/Header";
 import { FeedToolbar } from "@/components/FeedToolbar";
@@ -18,6 +18,8 @@ export function HomePageClient() {
   const searchParams = useSearchParams();
   const channelParam = searchParams.get("channel");
   const tagParam = searchParams.get("tag");
+  // Tracks an in-flight chip click so a stale ?tag= value cannot overwrite it.
+  const navigatingToTagRef = useRef<string | null | undefined>(undefined);
 
   const {
     channels,
@@ -53,26 +55,37 @@ export function HomePageClient() {
     }
 
     if (tagParam) {
-      // Invalid / hidden tags fall back to All.
       if (tags.length > 0 && !tags.includes(tagParam)) {
+        navigatingToTagRef.current = undefined;
         clearTagFilter();
         router.replace("/");
         return;
       }
 
+      // Ignore stale URL while a newer chip click is still navigating.
+      if (
+        navigatingToTagRef.current !== undefined &&
+        navigatingToTagRef.current !== tagParam
+      ) {
+        return;
+      }
+
+      navigatingToTagRef.current = undefined;
       selectTag(tagParam);
       return;
     }
 
-    // No ?tag= in the URL: keep a persisted tag selected across refresh,
-    // and put it back in the URL. Stay on All when nothing is stored.
-    if (selectedTag) {
-      if (tags.length === 0 || tags.includes(selectedTag)) {
-        router.replace(`/?tag=${encodeURIComponent(selectedTag)}`);
-        return;
+    if (navigatingToTagRef.current !== undefined) {
+      // Clicked All (null) or a tag; wait until the URL finishes updating.
+      if (navigatingToTagRef.current === null) {
+        navigatingToTagRef.current = undefined;
       }
+      return;
+    }
 
-      clearTagFilter();
+    // Soft restore: persisted tag + bare `/` → put the tag back in the URL.
+    if (selectedTag && (tags.length === 0 || tags.includes(selectedTag))) {
+      router.replace(`/?tag=${encodeURIComponent(selectedTag)}`);
     }
   }, [
     channelParam,
@@ -91,6 +104,8 @@ export function HomePageClient() {
 
   const handleSelectTag = useCallback(
     (tag: string | null) => {
+      navigatingToTagRef.current = tag;
+
       if (tag === null) {
         clearFeedFilters();
         router.push("/");
