@@ -103,6 +103,19 @@ export function MetalRatesChip({ className }: { className?: string }) {
               IBJA national benchmark · excl. GST &amp; making charges
               {rates ? ` · ${rates.session} session` : null}
             </p>
+            {rates ? (
+              <p className="text-xs text-muted-foreground">
+                Updated{" "}
+                {new Date(rates.updatedAt).toLocaleString("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                  hour12: true,
+                })}
+              </p>
+            ) : null}
           </DialogHeader>
 
           {error && !rates ? (

@@ -46,15 +46,6 @@ export function MobileWatchFeed({
   const playerInteractiveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const videoIds = useMemo(() => videos.map((video) => video.id).join(","), [videos]);
 
-  const scrollToIndex = useCallback((index: number) => {
-    const container = containerRef.current;
-    const slideCount = videosRef.current.length;
-    if (!container || index < 0 || index >= slideCount) return;
-
-    const slide = container.children[index] as HTMLElement | undefined;
-    slide?.scrollIntoView({ block: "start" });
-  }, []);
-
   const enablePlayerInteraction = useCallback(() => {
     if (playerInteractiveTimeoutRef.current) {
       clearTimeout(playerInteractiveTimeoutRef.current);
@@ -68,15 +59,9 @@ export function MobileWatchFeed({
     }, 5000);
   }, []);
 
+  // Overlay only detects taps to unlock YouTube controls. Vertical swipes use the
+  // same native scroll-snap path as the title area (touch-pan-y), not JS jumps.
   const swipe = useVerticalSwipe({
-    onSwipeUp: () => {
-      const index = videosRef.current.findIndex((video) => video.id === activeVideoIdRef.current);
-      scrollToIndex(index + 1);
-    },
-    onSwipeDown: () => {
-      const index = videosRef.current.findIndex((video) => video.id === activeVideoIdRef.current);
-      scrollToIndex(index - 1);
-    },
     onTap: enablePlayerInteraction,
   });
 
@@ -219,7 +204,7 @@ export function MobileWatchFeed({
                     />
                     <div
                       className={cn(
-                        "absolute inset-0 z-10 touch-none",
+                        "absolute inset-0 z-10 touch-pan-y",
                         playerInteractive && "pointer-events-none",
                       )}
                       aria-hidden
