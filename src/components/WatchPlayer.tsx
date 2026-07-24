@@ -30,6 +30,8 @@ interface WatchPlayerProps {
   revealControlsToken?: number;
   /** Override rotate control visibility. Defaults to immersive || fullscreen. */
   showRotateControl?: boolean;
+  /** Keep rotate button visible (useful for long-form where the iframe eats taps). */
+  rotatePersistent?: boolean;
   onProgress?: (currentTime: number, duration: number) => void;
 }
 
@@ -50,6 +52,7 @@ export const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(funct
     immersive = false,
     revealControlsToken = 0,
     showRotateControl: showRotateControlProp,
+    rotatePersistent = false,
     onProgress,
   },
   ref,
@@ -167,6 +170,8 @@ export const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(funct
         containerRef={wrapperRef}
         enabled={showRotateControl}
         revealToken={revealControlsToken}
+        persistent={rotatePersistent}
+        className={rotatePersistent ? "bottom-16" : undefined}
       />
     </div>
   );

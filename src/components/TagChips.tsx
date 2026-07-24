@@ -13,13 +13,16 @@ export function TagChips({
   tags,
   selectedTag,
   onSelectTag,
-  allActive = !selectedTag,
+  allActive,
 }: TagChipsProps) {
+  const hasValidTag = Boolean(selectedTag && tags.includes(selectedTag));
+  const isAllActive = allActive ?? !hasValidTag;
+
   return (
     <div className="flex gap-2 overflow-x-auto px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <FilterChip
         label="All"
-        isActive={!selectedTag && allActive}
+        isActive={!hasValidTag && isAllActive}
         onClick={() => onSelectTag(null)}
       />
       {tags.map((tag) => (

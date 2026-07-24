@@ -15,6 +15,7 @@ export function useFilters(defaultFilter: FeedFilter = "all") {
   const { value: selectedChannel, setValue: setSelectedChannel } = useLocalStorage<
     string | null
   >(STORAGE_KEYS.selectedChannel, null, normalizeChannelId);
+  // null = All. Persisted so a refresh keeps the current tag selected.
   const { value: selectedTag, setValue: setSelectedTag } = useLocalStorage<string | null>(
     STORAGE_KEYS.selectedTag,
     null,

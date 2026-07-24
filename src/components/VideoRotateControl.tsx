@@ -12,6 +12,8 @@ interface VideoRotateControlProps {
   enabled: boolean;
   /** Increment to briefly show the button again (e.g. on screen tap). */
   revealToken?: number;
+  /** Keep the button visible instead of auto-hiding (long-form watch). */
+  persistent?: boolean;
   className?: string;
 }
 
@@ -19,15 +21,17 @@ export function VideoRotateControl({
   containerRef,
   enabled,
   revealToken = 0,
+  persistent = false,
   className,
 }: VideoRotateControlProps) {
-  const { visible, show } = useAutoHide(5000, enabled);
+  const { visible, show } = useAutoHide(5000, enabled && !persistent);
   const { isLandscape, isRotating, rotate, targetLabel } = useScreenRotate(containerRef);
+  const isVisible = persistent ? enabled : visible;
 
   useEffect(() => {
-    if (!enabled || revealToken <= 0) return;
+    if (!enabled || persistent || revealToken <= 0) return;
     show();
-  }, [enabled, revealToken, show]);
+  }, [enabled, persistent, revealToken, show]);
 
   if (!enabled) {
     return null;
@@ -37,7 +41,7 @@ export function VideoRotateControl({
     <div
       className={cn(
         "pointer-events-none absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-30 transition-all duration-300",
-        visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
+        isVisible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
         className,
       )}
     >
@@ -45,16 +49,18 @@ export function VideoRotateControl({
         type="button"
         variant="ghost"
         size="icon"
-        disabled={isRotating || !visible}
-        aria-hidden={!visible}
-        tabIndex={visible ? 0 : -1}
+        disabled={isRotating || !isVisible}
+        aria-hidden={!isVisible}
+        tabIndex={isVisible ? 0 : -1}
         className={cn(
           "h-12 w-12 rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md hover:bg-black/70 hover:text-white",
-          visible ? "pointer-events-auto" : "pointer-events-none",
+          isVisible ? "pointer-events-auto" : "pointer-events-none",
         )}
         onClick={(event) => {
           event.stopPropagation();
-          show();
+          if (!persistent) {
+            show();
+          }
           void rotate();
         }}
         aria-label={`Rotate to ${targetLabel.toLowerCase()}`}

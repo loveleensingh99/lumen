@@ -48,6 +48,8 @@ export function LongFormWatch({ video, upNext = [] }: LongFormWatchProps) {
           title={video.title}
           autoplay
           immersive
+          showRotateControl
+          rotatePersistent
           revealControlsToken={revealControlsToken}
           fallbackDuration={video.durationSeconds ?? 0}
           className="h-full w-full"
@@ -77,6 +79,8 @@ export function LongFormWatch({ video, upNext = [] }: LongFormWatchProps) {
           videoId={video.id}
           title={video.title}
           autoplay
+          showRotateControl
+          rotatePersistent
           revealControlsToken={revealControlsToken}
           fallbackDuration={video.durationSeconds ?? 0}
           className="h-full w-full"

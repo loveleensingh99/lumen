@@ -53,12 +53,36 @@ export function HomePageClient() {
     }
 
     if (tagParam) {
+      // Invalid / hidden tags fall back to All.
+      if (tags.length > 0 && !tags.includes(tagParam)) {
+        clearTagFilter();
+        router.replace("/");
+        return;
+      }
+
       selectTag(tagParam);
       return;
     }
 
-    clearTagFilter();
-  }, [channelParam, tagParam, selectTag, clearTagFilter]);
+    // No ?tag= in the URL: keep a persisted tag selected across refresh,
+    // and put it back in the URL. Stay on All when nothing is stored.
+    if (selectedTag) {
+      if (tags.length === 0 || tags.includes(selectedTag)) {
+        router.replace(`/?tag=${encodeURIComponent(selectedTag)}`);
+        return;
+      }
+
+      clearTagFilter();
+    }
+  }, [
+    channelParam,
+    tagParam,
+    tags,
+    selectedTag,
+    selectTag,
+    clearTagFilter,
+    router,
+  ]);
 
   const filteredVideos = useMemo(() => {
     if (!settingsHydrated) return [];
@@ -97,7 +121,7 @@ export function HomePageClient() {
         tags={tags}
         selectedTag={selectedTag}
         onSelectTag={handleSelectTag}
-        allActive={!selectedTag}
+        allActive={!selectedTag || !tags.includes(selectedTag)}
         filter={filter}
         onFilterChange={setFilter}
       />
