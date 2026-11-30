@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/Header";
 import { EmptyState, ErrorState } from "@/components/ErrorState";
@@ -21,6 +21,14 @@ export function PostsPageClient() {
 
   const tags = useMemo(() => getChannelTags(postsChannels), [postsChannels]);
 
+  const handleSelectTag = useCallback(
+    (tag: string | null) => {
+      setSelectedTag(tag);
+      void refresh();
+    },
+    [refresh],
+  );
+
   const filteredPosts = useMemo(() => {
     if (!selectedTag) return posts;
 
@@ -39,7 +47,7 @@ export function PostsPageClient() {
 
       {postsChannels.length > 0 && tags.length > 0 ? (
         <section className="border-b border-white/10 bg-[#0f0f0f]/95 backdrop-blur-md">
-          <TagChips tags={tags} selectedTag={selectedTag} onSelectTag={setSelectedTag} />
+          <TagChips tags={tags} selectedTag={selectedTag} onSelectTag={handleSelectTag} />
         </section>
       ) : null}
 

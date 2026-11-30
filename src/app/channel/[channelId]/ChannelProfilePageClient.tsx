@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/Header";
 import { FilterBar } from "@/components/FilterBar";
@@ -67,6 +67,18 @@ export function ChannelProfilePageClient({ channelId }: ChannelProfilePageClient
 
   const isInitialLoading = (isLoading || fallbackFeed.isLoading) && channelVideos.length === 0;
 
+  const handleFilterChange = useCallback(
+    (next: FeedFilter) => {
+      setFilter(next);
+      if (cachedChannelVideos.length > 0) {
+        void refresh();
+        return;
+      }
+      void fallbackFeed.refresh();
+    },
+    [cachedChannelVideos.length, fallbackFeed, refresh],
+  );
+
   if (!channel) {
     return (
       <>
@@ -105,7 +117,7 @@ export function ChannelProfilePageClient({ channelId }: ChannelProfilePageClient
 
       <FilterBar
         filter={filter}
-        onFilterChange={setFilter}
+        onFilterChange={handleFilterChange}
         items={profileFilters}
         className="pt-3"
       />

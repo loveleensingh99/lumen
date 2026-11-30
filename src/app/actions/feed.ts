@@ -9,6 +9,7 @@ export async function fetchFeedBatch(
   channels: Channel[],
   youtubeApiKey?: string | null,
   cursor?: FeedCursor | null,
+  fresh = false,
 ): Promise<FeedBatchResult> {
   if (channels.length === 0) {
     return {
@@ -31,7 +32,7 @@ export async function fetchFeedBatch(
     };
   }
 
-  return fetchFeedBatchViaApi(channels, apiKey, cursor);
+  return fetchFeedBatchViaApi(channels, apiKey, cursor, { fresh });
 }
 
 export async function fetchVideoDetails(videoId: string): Promise<Video | null> {

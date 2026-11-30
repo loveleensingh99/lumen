@@ -201,11 +201,21 @@ function mapPlaylistItemsToVideos(
   return videos;
 }
 
-async function youtubeGet<T>(path: string, params: Record<string, string>, apiKey: string): Promise<T> {
+interface YoutubeFetchOptions {
+  fresh?: boolean;
+}
+
+async function youtubeGet<T>(
+  path: string,
+  params: Record<string, string>,
+  apiKey: string,
+  options?: YoutubeFetchOptions,
+): Promise<T> {
   const searchParams = new URLSearchParams({ ...params, key: apiKey });
-  const response = await fetch(`${YOUTUBE_API_BASE}/${path}?${searchParams.toString()}`, {
-    next: { revalidate: 300 },
-  });
+  const response = await fetch(
+    `${YOUTUBE_API_BASE}/${path}?${searchParams.toString()}`,
+    options?.fresh ? { cache: "no-store" } : { next: { revalidate: 300 } },
+  );
 
   if (!response.ok) {
     throw new Error(`YouTube API request failed (${response.status})`);
@@ -219,7 +229,11 @@ async function youtubeGet<T>(path: string, params: Record<string, string>, apiKe
   return data;
 }
 
-async function getUploadsPlaylistId(channelId: string, apiKey: string): Promise<string> {
+async function getUploadsPlaylistId(
+  channelId: string,
+  apiKey: string,
+  options?: YoutubeFetchOptions,
+): Promise<string> {
   const data = await youtubeGet<ChannelsResponse>(
     "channels",
     {
@@ -227,6 +241,7 @@ async function getUploadsPlaylistId(channelId: string, apiKey: string): Promise<
       id: channelId,
     },
     apiKey,
+    options,
   );
 
   const playlistId = data.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
@@ -237,7 +252,11 @@ async function getUploadsPlaylistId(channelId: string, apiKey: string): Promise<
   return playlistId;
 }
 
-async function fetchVideoDurations(videoIds: string[], apiKey: string): Promise<Map<string, number>> {
+async function fetchVideoDurations(
+  videoIds: string[],
+  apiKey: string,
+  options?: YoutubeFetchOptions,
+): Promise<Map<string, number>> {
   const durations = new Map<string, number>();
 
   if (videoIds.length === 0) {
@@ -253,6 +272,7 @@ async function fetchVideoDurations(videoIds: string[], apiKey: string): Promise<
         id: batch.join(","),
       },
       apiKey,
+      options,
     );
 
     data.items?.forEach((item) => {
@@ -270,12 +290,14 @@ async function fetchChannelFeedPage(
   channel: Channel,
   apiKey: string,
   channelCursor?: ChannelFeedCursor,
+  options?: YoutubeFetchOptions,
 ): Promise<{ videos: Video[]; cursor: ChannelFeedCursor }> {
   if (channelCursor?.nextPageToken === null) {
     return { videos: [], cursor: channelCursor };
   }
 
-  const playlistId = channelCursor?.playlistId ?? (await getUploadsPlaylistId(channel.id, apiKey));
+  const playlistId =
+    channelCursor?.playlistId ?? (await getUploadsPlaylistId(channel.id, apiKey, options));
   const params: Record<string, string> = {
     part: "snippet,contentDetails",
     playlistId,
@@ -286,12 +308,12 @@ async function fetchChannelFeedPage(
     params.pageToken = channelCursor.nextPageToken;
   }
 
-  const data = await youtubeGet<PlaylistItemsResponse>("playlistItems", params, apiKey);
+  const data = await youtubeGet<PlaylistItemsResponse>("playlistItems", params, apiKey, options);
   const videoIds = (data.items ?? [])
     .map((item) => item.contentDetails?.videoId ?? item.snippet.resourceId?.videoId)
     .filter((id): id is string => Boolean(id));
 
-  const durations = await fetchVideoDurations(videoIds, apiKey);
+  const durations = await fetchVideoDurations(videoIds, apiKey, options);
   const videos = mapPlaylistItemsToVideos(data.items ?? [], channel, durations);
 
   return {
@@ -307,11 +329,12 @@ export async function fetchFeedBatchViaApi(
   channels: Channel[],
   apiKey: string,
   cursor?: FeedCursor | null,
+  options?: YoutubeFetchOptions,
 ): Promise<{ videos: Video[]; cursor: FeedCursor; hasMore: boolean; errors: string[] }> {
   const channelCursors = cursor?.channels ?? {};
   const results = await Promise.allSettled(
     channels.map((channel) =>
-      fetchChannelFeedPage(channel, apiKey, channelCursors[channel.id]),
+      fetchChannelFeedPage(channel, apiKey, channelCursors[channel.id], options),
     ),
   );
 

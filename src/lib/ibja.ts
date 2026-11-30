@@ -4,6 +4,8 @@ export interface MetalRates {
   silver1kg: number;
   session: "AM" | "PM";
   source: "IBJA";
+  /** IBJA publication date (YYYY-MM-DD) when the page exposes it. */
+  rateDate: string | null;
   updatedAt: string;
 }
 
@@ -17,7 +19,30 @@ function parseSpan(html: string, id: string): number | null {
   const cleaned = match[1].replace(/[,\s]/g, "").trim();
   if (!cleaned) return null;
   const value = Number(cleaned);
-  return Number.isFinite(value) ? value : null;
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function parseRateDate(html: string): string | null {
+  const match = html.match(
+    /UploadedFiles\/30DaysPdf\/Pdf_\d+_(\d{4})(\d{2})(\d{2})\d+_/i,
+  );
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const iso = `${match[1]}-${match[2]}-${match[3]}`;
+  const time = Date.parse(`${iso}T00:00:00Z`);
+  if (!Number.isFinite(time)) return null;
+  const check = new Date(time);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() + 1 !== month ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return iso;
 }
 
 function pickSessionRate(
@@ -46,6 +71,7 @@ export function parseIbjaHtml(html: string): MetalRates {
     silver1kg: silver.value,
     session: gold24.session,
     source: "IBJA",
+    rateDate: parseRateDate(html),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -57,7 +83,7 @@ export async function fetchIbjaRates(): Promise<MetalRates> {
         "Mozilla/5.0 (compatible; LumenMetalRates/1.0; +https://localhost)",
       Accept: "text/html",
     },
-    next: { revalidate: 3600 },
+    cache: "no-store",
   });
 
   if (!response.ok) {
@@ -66,6 +92,35 @@ export async function fetchIbjaRates(): Promise<MetalRates> {
 
   const html = await response.text();
   return parseIbjaHtml(html);
+}
+
+export function formatRateDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return isoDate;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Date and time of the last successful fetch, in India Standard Time. */
+export function formatUpdatedAt(isoDateTime: string): string {
+  const date = new Date(isoDateTime);
+  if (!Number.isFinite(date.getTime())) return isoDateTime;
+  return date.toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
 }
 
 export function formatInr(amount: number): string {

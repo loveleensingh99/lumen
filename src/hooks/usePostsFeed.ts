@@ -23,7 +23,7 @@ export function usePostsFeed(postsChannels: PostsChannel[]) {
     channelsRef.current = postsChannels;
   }, [channelsKey, postsChannels]);
 
-  const fetchPosts = useCallback(async () => {
+  const fetchPosts = useCallback(async (fresh = false) => {
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
     const activeChannels = channelsRef.current;
@@ -37,7 +37,7 @@ export function usePostsFeed(postsChannels: PostsChannel[]) {
 
     try {
       const result = await Promise.race([
-        fetchCommunityPosts(activeChannels),
+        fetchCommunityPosts(activeChannels, fresh),
         new Promise<never>((_, reject) => {
           window.setTimeout(() => reject(new Error("Posts request timed out")), POSTS_FETCH_TIMEOUT_MS);
         }),
@@ -69,16 +69,20 @@ export function usePostsFeed(postsChannels: PostsChannel[]) {
     }
   }, []);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (fresh = true) => {
     setIsLoading(true);
     setError(null);
-    await fetchPosts();
+    await fetchPosts(fresh);
     setIsLoading(false);
   }, [fetchPosts]);
 
+  const hasFetchedRef = useRef(false);
+
   useEffect(() => {
+    const fresh = hasFetchedRef.current;
+    hasFetchedRef.current = true;
     const timer = window.setTimeout(() => {
-      void refresh();
+      void refresh(fresh);
     }, 0);
 
     return () => window.clearTimeout(timer);

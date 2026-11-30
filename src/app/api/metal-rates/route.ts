@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { fetchIbjaRates } from "@/lib/ibja";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export async function GET() {
   try {
     const rates = await fetchIbjaRates();
     return NextResponse.json(rates, {
       headers: {
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
+        "Cache-Control": "private, no-store, max-age=0, must-revalidate",
       },
     });
   } catch (error) {

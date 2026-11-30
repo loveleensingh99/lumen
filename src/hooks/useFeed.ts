@@ -45,7 +45,7 @@ export function useFeed(channels: Channel[], youtubeApiKey = "") {
     apiKeyRef.current = youtubeApiKey;
   }, [channelsKey, channels, youtubeApiKey]);
 
-  const fetchBatch = useCallback(async (cursor: FeedCursor | null, append: boolean) => {
+  const fetchBatch = useCallback(async (cursor: FeedCursor | null, append: boolean, fresh = false) => {
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
     const activeChannels = channelsRef.current;
@@ -61,7 +61,7 @@ export function useFeed(channels: Channel[], youtubeApiKey = "") {
 
     try {
       const result = await Promise.race([
-        fetchFeedBatch(activeChannels, activeApiKey || null, cursor),
+        fetchFeedBatch(activeChannels, activeApiKey || null, cursor, fresh),
         new Promise<never>((_, reject) => {
           window.setTimeout(() => reject(new Error("Feed request timed out")), API_FETCH_TIMEOUT_MS);
         }),
@@ -99,11 +99,11 @@ export function useFeed(channels: Channel[], youtubeApiKey = "") {
     }
   }, []);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (fresh = true) => {
     setIsLoading(true);
     setError(null);
     cursorRef.current = null;
-    await fetchBatch(null, false);
+    await fetchBatch(null, false, fresh);
     setIsLoading(false);
   }, [fetchBatch]);
 
@@ -115,9 +115,13 @@ export function useFeed(channels: Channel[], youtubeApiKey = "") {
     setIsLoadingMore(false);
   }, [fetchBatch, hasMore, isLoading, isLoadingMore]);
 
+  const hasFetchedRef = useRef(false);
+
   useEffect(() => {
+    const fresh = hasFetchedRef.current;
+    hasFetchedRef.current = true;
     const timer = window.setTimeout(() => {
-      void refresh();
+      void refresh(fresh);
     }, 0);
 
     return () => window.clearTimeout(timer);

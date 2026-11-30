@@ -12,6 +12,7 @@ import { useFeedContext } from "@/components/FeedProvider";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { filterVideos } from "@/utils/video";
 import { getChannelTags } from "@/utils/channels";
+import type { FeedFilter } from "@/types";
 
 export function HomePageClient() {
   const router = useRouter();
@@ -104,18 +105,31 @@ export function HomePageClient() {
 
   const handleSelectTag = useCallback(
     (tag: string | null) => {
+      const activeTag = selectedTag && tags.includes(selectedTag) ? selectedTag : null;
       navigatingToTagRef.current = tag;
 
       if (tag === null) {
         clearFeedFilters();
         router.push("/");
-        return;
+      } else {
+        selectTag(tag);
+        router.push(`/?tag=${encodeURIComponent(tag)}`);
       }
 
-      selectTag(tag);
-      router.push(`/?tag=${encodeURIComponent(tag)}`);
+      // A different tag already refetches because the channel set changes.
+      if (activeTag === tag) {
+        void refresh();
+      }
     },
-    [router, selectTag, clearFeedFilters],
+    [clearFeedFilters, refresh, router, selectTag, selectedTag, tags],
+  );
+
+  const handleFilterChange = useCallback(
+    (next: FeedFilter) => {
+      setFilter(next);
+      void refresh();
+    },
+    [refresh, setFilter],
   );
 
   if (!settingsHydrated) {
@@ -138,7 +152,7 @@ export function HomePageClient() {
         onSelectTag={handleSelectTag}
         allActive={!selectedTag || !tags.includes(selectedTag)}
         filter={filter}
-        onFilterChange={setFilter}
+        onFilterChange={handleFilterChange}
       />
 
       <main className="flex-1">

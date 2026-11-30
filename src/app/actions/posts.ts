@@ -77,10 +77,16 @@ export interface PostsBatchResult {
   errors: string[];
 }
 
-export async function fetchCommunityPosts(channels: PostsChannel[]): Promise<PostsBatchResult> {
+export async function fetchCommunityPosts(
+  channels: PostsChannel[],
+  fresh = false,
+): Promise<PostsBatchResult> {
   const results = await Promise.allSettled(
     channels.map(async (channel) => {
-      const data = await fetchPostsPageData(buildPostsPageUrl(channel), POSTS_REVALIDATE_SECONDS);
+      const data = await fetchPostsPageData(
+        buildPostsPageUrl(channel),
+        fresh ? undefined : POSTS_REVALIDATE_SECONDS,
+      );
       if (!data) {
         throw new Error(`Could not load posts for ${channel.name}.`);
       }
